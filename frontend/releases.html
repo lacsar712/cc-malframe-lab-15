@@ -22,16 +22,30 @@
       <div id="data-table"></div>
     </section>
     <section class="card">
-      <h2>本工序写入</h2>
+      <h2>盖章工作台 · 齐套门</h2>
+      <p class="muted">嗅探态、校验摘要、内层越界三项缺一即整笔打回；缺项锁与齐套可盖徽不并写。</p>
+      <div id="gate-badge" class="gate-badge"><span class="chip">输入报告单号后校检齐套</span></div>
       <form id="action-form" class="grid-form" data-write-only>
         <label>签发单号<input name="rel_no" type="text" required /></label>
         <label>报告单号<input name="rpt_no" type="text" required /></label>
         <label>签发人<input name="signer" type="text" required /></label>
         <label>封印码<input name="seal" type="text" required /></label>
-        <label>status<input name="status" type="text" required /></label>
         <label>note<input name="note" type="text"  /></label>
-        <button type="submit" data-write-only>提交写入</button>
+        <button type="submit" data-write-only disabled>齐套盖章</button>
       </form>
+      <div id="reject-box" class="reject-box muted">盖章拒因：暂无</div>
+    </section>
+    <section class="card">
+      <h2>缺项锁 · 四面同显</h2>
+      <div id="stamp-gate-box" class="muted">加载中…</div>
+    </section>
+    <section class="card">
+      <h2>首屏瀑布 · 值班预算</h2>
+      <div id="waterfall-box" class="muted">加载中…</div>
+    </section>
+    <section class="card">
+      <h2>账实对账</h2>
+      <div id="reconcile-box" class="muted">加载中…</div>
     </section>
     <section class="card">
       <h2>工序汇总</h2>

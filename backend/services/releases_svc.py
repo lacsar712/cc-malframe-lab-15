@@ -22,6 +22,10 @@ def create_item(payload: dict[str, Any], actor: str) -> dict[str, Any]:
     data = dict(payload or {})
     data.setdefault("status", "草稿")
     data.setdefault("note", "")
+    if str(data.get("status")) in ("已签发", "正式"):
+        # 盖章请求走齐套门：三项缺一整笔打回，双岗串行防双写。
+        from services.stamp_gate import stamp
+        return stamp(data, actor)
     for key in ['rel_no', 'rpt_no', 'signer', 'seal']:
         if data.get(key) in (None, ""):
             raise ValueError(f"{key}不能为空")
@@ -55,6 +59,10 @@ def update_status(item_id: int, status: str, actor: str) -> dict[str, Any]:
     if not status:
         raise ValueError("状态不能为空")
     validate_status("release_sign", status)
+    if status in ("已签发", "正式"):
+        # 翻正同样过齐套门：缺项整笔打回，同键只一行正式。
+        from services.stamp_gate import approve_item
+        return approve_item(item_id, status, actor)
     old = get_item(item_id)
     if not old:
         raise ValueError("记录不存在")

@@ -55,6 +55,15 @@ def triage() -> dict[str, Any]:
     for e in all_rule_entries():
         if e.get("status") in {"草稿", "试解", "失败"}:
             items.append({"kind": "规则提示", "ref": e["slug"], "text": e["hint"]})
+    # 对抗回看：缺项键亮缺项锁，缺口盖章不得渲成可出仓齐套灯。
+    from services.stamp_gate import stamp_board
+    for k in stamp_board()["keys"]:
+        if k.get("verdict") == "缺项锁":
+            items.append({
+                "kind": "缺项锁",
+                "ref": k["rpt_no"],
+                "text": "缺" + "、".join(k["missing_zh"]) + "，盖章整笔打回，禁止出仓",
+            })
     return {"count": len(items), "items": items}
 
 

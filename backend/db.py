@@ -113,21 +113,37 @@ CREATE TABLE IF NOT EXISTS audit_log(
 );
 """
 
+# 盖章串行护栏：同一签发单号/同一报告单号只允许一行正式盖章（部分唯一索引）。
+INDEXES = """
+CREATE UNIQUE INDEX IF NOT EXISTS ux_release_official_rel
+  ON release_sign(rel_no) WHERE status IN ('已签发','正式');
+CREATE UNIQUE INDEX IF NOT EXISTS ux_release_official_rpt
+  ON release_sign(rpt_no) WHERE status IN ('已签发','正式');
+"""
+
 
 def now_iso() -> str:
     return datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
 
 
 def connect() -> sqlite3.Connection:
-    DATA.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH)
+    data = Path(os.environ.get("MALFRAME_DATA") or str(DATA))
+    data.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(data / "malframe.sqlite3", timeout=10)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=NORMAL")
     return conn
 
 
 def ensure_db() -> None:
     with connect() as conn:
         conn.executescript(SCHEMA)
+        try:
+            conn.executescript(INDEXES)
+        except sqlite3.OperationalError:
+            # 既有库已存在重复正式盖章行时跳过唯一索引；串行仍由 BEGIN IMMEDIATE 保证。
+            pass
         conn.commit()
 
 

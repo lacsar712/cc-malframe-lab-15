@@ -128,6 +128,44 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
         payload = body or {}
         return json_bytes(gate.run_probe(str(payload.get("hex") or ""), str(payload.get("expect") or ""))) + (None, None, None)
 
+    from services import stamp_gate
+    if method == "GET" and path == "/api/gate/stamp_board":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(stamp_gate.stamp_board()) + (None, None, None)
+    if method == "GET" and path == "/api/gate/stamp_status":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(stamp_gate.stamp_status(req.query.get("rpt_no") or "")) + (None, None, None)
+    if method == "POST" and path == "/api/gate/stamp":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        try:
+            item = stamp_gate.stamp(body or {}, u["username"])
+        except stamp_gate.StampRejected as e:
+            return json_bytes({"error": e.reason, "missing": e.missing, "rejected": True}, 409) + (None, None, None)
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes({"item": item, "stamped": True}) + (None, None, None)
+    if method == "GET" and path == "/api/gate/reconcile":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(stamp_gate.reconcile()) + (None, None, None)
+    if method == "GET" and path == "/api/gate/waterfall":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        return json_bytes(stamp_gate.waterfall()) + (None, None, None)
+
     if path.startswith("/api/codec/") and method == "POST":
         try:
             require_login(req)
